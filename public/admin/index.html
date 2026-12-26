@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>neo-blog 管理后台</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
+  <link rel="stylesheet" href="/admin/app.css" />
+</head>
+<body>
+  <!-- Login View -->
+  <div id="login-screen" class="login-screen hidden">
+    <div class="login-card md-card-elevated">
+      <div class="login-brand">
+        <span class="material-symbols-rounded login-icon">dashboard_customize</span>
+        <h1>neo-blog 管理后台</h1>
+        <p>Material Design 3 · Cloudflare D1 实时驱动</p>
+      </div>
+      <form id="login-form" class="login-form">
+        <div class="md-field">
+          <label for="login-password">管理员密码</label>
+          <input id="login-password" type="password" placeholder="请输入后台密码（默认 admin123）" autocomplete="current-password" required />
+        </div>
+        <div id="login-error" class="login-error hidden"></div>
+        <button type="submit" class="md-btn md-btn-filled md-btn-lg" style="width: 100%;">
+          <span class="material-symbols-rounded">login</span>
+          <span>登录后台</span>
+        </button>
+      </form>
+      <a href="/" class="md-btn md-btn-text" style="margin-top: 8px;">
+        <span class="material-symbols-rounded">arrow_back</span>
+        <span>返回博客首页</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Main MD3 Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Desktop Navigation Rail -->
+    <aside class="md-rail" aria-label="主导航">
+      <button type="button" id="rail-fab" class="md-fab" title="新建文章">
+        <span class="material-symbols-rounded">edit</span>
+      </button>
+
+      <nav class="rail-nav">
+        <button type="button" class="rail-item is-active" data-tab="overview">
+          <span class="rail-indicator"><span class="material-symbols-rounded">space_dashboard</span></span>
+          <span class="rail-label">概览</span>
+        </button>
+        <button type="button" class="rail-item" data-tab="posts">
+          <span class="rail-indicator"><span class="material-symbols-rounded">article</span></span>
+          <span class="rail-label">文章</span>
+        </button>
+        <button type="button" class="rail-item" data-tab="settings">
+          <span class="rail-indicator"><span class="material-symbols-rounded">tune</span></span>
+          <span class="rail-label">设置</span>
+        </button>
+        <button type="button" class="rail-item" data-tab="friends">
+          <span class="rail-indicator"><span class="material-symbols-rounded">group</span></span>
+          <span class="rail-label">友链</span>
+        </button>
+        <button type="button" class="rail-item" data-tab="about">
+          <span class="rail-indicator"><span class="material-symbols-rounded">person</span></span>
+          <span class="rail-label">关于</span>
+        </button>
+      </nav>
+
+      <div class="rail-bottom">
+        <button type="button" id="theme-toggle-btn" class="md-icon-btn" title="切换深浅色">
+          <span class="material-symbols-rounded" id="theme-icon">dark_mode</span>
+        </button>
+        <button type="button" id="logout-btn" class="md-icon-btn" title="退出登录">
+          <span class="material-symbols-rounded">logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="app-main">
+      <!-- Top App Bar -->
+      <header class="md-topbar">
+        <div class="topbar-left">
+          <h2 id="topbar-title">概览</h2>
+        </div>
+        <div class="topbar-actions">
+          <a href="/" target="_blank" class="md-btn md-btn-tonal">
+            <span class="material-symbols-rounded">open_in_new</span>
+            <span class="hide-sm">查看博客</span>
+          </a>
+          <button type="button" id="topbar-new-post" class="md-btn md-btn-filled">
+            <span class="material-symbols-rounded">add</span>
+            <span>写文章</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="view-container">
+        <!-- Overview View -->
+        <section id="view-overview" class="view-section">
+          <div class="hero-banner">
+            <div>
+              <p class="hero-eyebrow">欢迎回来</p>
+              <h3 id="hero-greeting">管理你的博客</h3>
+              <p class="hero-sub">所有修改实时写入 Cloudflare D1 数据库，前台首页、归档、搜索与关于页立即生效。</p>
+            </div>
+            <div class="hero-actions">
+              <button type="button" class="md-btn md-btn-filled" data-goto="posts">
+                <span class="material-symbols-rounded">edit_square</span>
+                <span>管理文章</span>
+              </button>
+              <button type="button" class="md-btn md-btn-outlined" data-goto="settings">
+                <span class="material-symbols-rounded">palette</span>
+                <span>外观与信息</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-icon primary"><span class="material-symbols-rounded">article</span></span>
+              <div>
+                <div class="stat-value" id="stat-total">0</div>
+                <div class="stat-label">动态文章总数</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <span class="stat-icon success"><span class="material-symbols-rounded">check_circle</span></span>
+              <div>
+                <div class="stat-value" id="stat-published">0</div>
+                <div class="stat-label">已发布</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <span class="stat-icon warning"><span class="material-symbols-rounded">draft</span></span>
+              <div>
+                <div class="stat-value" id="stat-drafts">0</div>
+                <div class="stat-label">草稿箱</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <span class="stat-icon info"><span class="material-symbols-rounded">group</span></span>
+              <div>
+                <div class="stat-value" id="stat-friends">0</div>
+                <div class="stat-label">友情链接</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="md-card">
+            <div class="card-header">
+              <h4>最近编辑</h4>
+              <button type="button" class="md-btn md-btn-text" data-goto="posts">查看全部</button>
+            </div>
+            <div id="recent-posts-list" class="post-list"></div>
+          </div>
+        </section>
+
+        <!-- Posts List View -->
+        <section id="view-posts" class="view-section hidden">
+          <div class="toolbar">
+            <div class="md-search">
+              <span class="material-symbols-rounded">search</span>
+              <input id="posts-search" type="text" placeholder="搜索标题、分类或摘要..." />
+            </div>
+            <div class="chip-group">
+              <button type="button" class="md-chip is-selected" data-filter="all">全部</button>
+              <button type="button" class="md-chip" data-filter="published">已发布</button>
+              <button type="button" class="md-chip" data-filter="draft">草稿</button>
+              <button type="button" class="md-chip" data-filter="pinned">置顶</button>
+            </div>
+          </div>
+          <div id="batch-bar" class="batch-bar hidden">
+            <label class="batch-select-all">
+              <input type="checkbox" id="batch-check-all" />
+              <span>已选 <strong id="batch-count">0</strong> 篇</span>
+            </label>
+            <div class="batch-actions">
+              <button type="button" id="batch-draft-btn" class="md-btn md-btn-tonal">一键草稿</button>
+              <button type="button" id="batch-publish-btn" class="md-btn md-btn-outlined">一键发布</button>
+              <button type="button" id="batch-delete-btn" class="md-btn md-btn-outlined danger">一键删除</button>
+            </div>
+          </div>
+          <div id="all-posts-list" class="post-list-grid"></div>
+        </section>
+
+        <!-- Markdown Editor View -->
+        <section id="view-editor" class="view-section hidden">
+          <div class="editor-header">
+            <button type="button" id="editor-back-btn" class="md-btn md-btn-text">
+              <span class="material-symbols-rounded">arrow_back</span>
+              <span>返回列表</span>
+            </button>
+            <div class="editor-header-actions">
+              <label class="md-switch-inline">
+                <input type="checkbox" id="post-is-draft" />
+                <span class="md-switch-track"></span>
+                <span>保存为草稿</span>
+              </label>
+              <button type="button" id="post-delete-btn" class="md-btn md-btn-outlined danger hidden">
+                <span class="material-symbols-rounded">delete</span>
+                <span>删除</span>
+              </button>
+              <button type="button" id="post-save-btn" class="md-btn md-btn-filled">
+                <span class="material-symbols-rounded">save</span>
+                <span>保存发布</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="md-card editor-meta-card">
+            <div class="form-grid">
+              <div class="md-field span-2">
+                <label for="post-title">文章标题 *</label>
+                <input id="post-title" type="text" placeholder="例如：我的第一篇博客" />
+              </div>
+              <div class="md-field">
+                <label for="post-slug">URL 路径 (slug)</label>
+                <input id="post-slug" type="text" placeholder="hello-world（留空自动生成）" />
+              </div>
+              <div class="md-field">
+                <label for="post-category">分类</label>
+                <input id="post-category" type="text" placeholder="例如：随笔 / 游戏 / 技术" />
+              </div>
+              <div class="md-field span-2">
+                <label for="post-description">摘要</label>
+                <input id="post-description" type="text" placeholder="显示在首页卡片上的一段简介" />
+              </div>
+              <div class="md-field">
+                <label for="post-cover">封面图 URL</label>
+                <input id="post-cover" type="url" placeholder="https://..." />
+              </div>
+              <div class="md-field">
+                <label for="post-date">发布日期</label>
+                <input id="post-date" type="date" />
+              </div>
+              <div class="md-field">
+                <label for="post-pin">置顶权重（>0 置顶）</label>
+                <input id="post-pin" type="number" min="0" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <div class="editor-split">
+            <div class="md-card editor-pane">
+              <div class="md-toolbar">
+                <button type="button" data-md="h2" title="二级标题">H2</button>
+                <button type="button" data-md="h3" title="三级标题">H3</button>
+                <button type="button" data-md="bold" title="粗体"><span class="material-symbols-rounded">format_bold</span></button>
+                <button type="button" data-md="italic" title="斜体"><span class="material-symbols-rounded">format_italic</span></button>
+                <button type="button" data-md="quote" title="引用"><span class="material-symbols-rounded">format_quote</span></button>
+                <button type="button" data-md="code" title="代码块"><span class="material-symbols-rounded">code</span></button>
+                <button type="button" data-md="link" title="链接"><span class="material-symbols-rounded">link</span></button>
+                <button type="button" data-md="image" title="图片"><span class="material-symbols-rounded">image</span></button>
+                <button type="button" data-md="list" title="列表"><span class="material-symbols-rounded">format_list_bulleted</span></button>
+              </div>
+              <textarea id="post-content" placeholder="在这里使用 Markdown 写作..."></textarea>
+            </div>
+            <div class="md-card preview-pane">
+              <div class="preview-title">实时预览</div>
+              <div id="post-preview" class="md-prose"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Site Settings View -->
+        <section id="view-settings" class="view-section hidden">
+          <div class="md-card settings-card">
+            <div class="card-header">
+              <h4>基本信息</h4>
+              <button type="button" id="settings-save-btn" class="md-btn md-btn-filled">
+                <span class="material-symbols-rounded">save</span>
+                <span>保存全部设置</span>
+              </button>
+            </div>
+            <div class="form-grid">
+              <div class="md-field">
+                <label for="cfg-title">站点标题</label>
+                <input id="cfg-title" type="text" placeholder="Momo" />
+              </div>
+              <div class="md-field">
+                <label for="cfg-subtitle">站点副标题</label>
+                <input id="cfg-subtitle" type="text" placeholder="Blog" />
+              </div>
+              <div class="md-field span-2">
+                <label for="cfg-description">SEO 描述</label>
+                <input id="cfg-description" type="text" />
+              </div>
+              <div class="md-field">
+                <label for="cfg-author">作者昵称（侧边栏显示）</label>
+                <input id="cfg-author" type="text" />
+              </div>
+              <div class="md-field">
+                <label for="cfg-emoji">头像角标 Emoji（留空则隐藏）</label>
+                <input id="cfg-emoji" type="text" placeholder="留空不显示角标" />
+              </div>
+              <div class="md-field span-2">
+                <label for="cfg-avatar">头像图片 URL（留空使用默认头像）</label>
+                <input id="cfg-avatar" type="url" placeholder="https://..." />
+              </div>
+              <div class="md-field span-2">
+                <label for="cfg-bio">侧边栏个人简介</label>
+                <textarea id="cfg-bio" rows="2"></textarea>
+              </div>
+              <div class="md-field">
+                <label for="cfg-year">版权起始年份</label>
+                <input id="cfg-year" type="number" min="2000" max="2035" />
+              </div>
+              <div class="md-field">
+                <label for="cfg-index">个人主页 URL</label>
+                <input id="cfg-index" type="url" placeholder="https://..." />
+              </div>
+            </div>
+          </div>
+
+          <div class="md-card settings-card">
+            <div class="card-header">
+              <h4>视觉与主题（Material You）</h4>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="row-title">背景连线粒子效果</div>
+                <div class="row-sub">在前台博客显示淡粉紫色几何星座连线背景</div>
+              </div>
+              <label class="md-switch-inline">
+                <input type="checkbox" id="cfg-particles" checked />
+                <span class="md-switch-track"></span>
+              </label>
+            </div>
+            <div class="form-grid" style="margin-top: 14px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);">
+              <div class="md-field span-2">
+                <label for="cfg-wallpaper-url">自定义壁纸图片 URL（留空使用默认纯色背景）</label>
+                <input id="cfg-wallpaper-url" type="url" placeholder="https://... 图片直链" />
+              </div>
+              <div class="md-field">
+                <label for="cfg-wallpaper-opacity">壁纸不透明度：<span id="wp-op-val">35</span>%</label>
+                <input id="cfg-wallpaper-opacity" type="range" min="5" max="100" value="35" />
+              </div>
+              <div class="md-field">
+                <label for="cfg-wallpaper-blur">壁纸模糊度：<span id="wp-blur-val">0</span>px</label>
+                <input id="cfg-wallpaper-blur" type="range" min="0" max="24" value="0" />
+              </div>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="row-title">后台主题色（Seed Color）</div>
+                <div class="row-sub">动态切换 MD3 调色板</div>
+              </div>
+              <div class="swatch-group" id="accent-swatches">
+                <button type="button" class="swatch" data-color="#6750A4" style="--sw:#6750A4" title="Iris 紫"></button>
+                <button type="button" class="swatch" data-color="#0061A4" style="--sw:#0061A4" title="Ocean 蓝"></button>
+                <button type="button" class="swatch" data-color="#386A20" style="--sw:#386A20" title="Sage 绿"></button>
+                <button type="button" class="swatch" data-color="#984061" style="--sw:#984061" title="Rose 粉"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="md-card settings-card">
+            <div class="card-header">
+              <h4>社交链接</h4>
+              <button type="button" id="add-social-btn" class="md-btn md-btn-tonal">
+                <span class="material-symbols-rounded">add</span>
+                <span>添加链接</span>
+              </button>
+            </div>
+            <div id="social-links-editor" class="social-editor-list"></div>
+          </div>
+        </section>
+
+        <!-- Friends View -->
+        <section id="view-friends" class="view-section hidden">
+          <div class="toolbar">
+            <h3 style="margin:0; font-size:18px;">友情链接管理</h3>
+            <button type="button" id="add-friend-btn" class="md-btn md-btn-filled">
+              <span class="material-symbols-rounded">person_add</span>
+              <span>新增友链</span>
+            </button>
+          </div>
+          <div id="friends-grid" class="friends-grid"></div>
+        </section>
+
+        <!-- About View -->
+        <section id="view-about" class="view-section hidden">
+          <div class="editor-header">
+            <h3 style="margin:0; font-size:18px;">编辑「关于」页面</h3>
+            <button type="button" id="about-save-btn" class="md-btn md-btn-filled">
+              <span class="material-symbols-rounded">save</span>
+              <span>保存关于页</span>
+            </button>
+          </div>
+          <div class="md-card editor-meta-card">
+            <div class="md-field">
+              <label for="about-title">页面标题</label>
+              <input id="about-title" type="text" placeholder="关于" />
+            </div>
+          </div>
+          <div class="editor-split">
+            <div class="md-card editor-pane">
+              <textarea id="about-content" placeholder="在这里写关于页面 Markdown 内容..."></textarea>
+            </div>
+            <div class="md-card preview-pane">
+              <div class="preview-title">实时预览</div>
+              <div id="about-preview" class="md-prose"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="md-bottom-nav" aria-label="移动端导航">
+      <button type="button" class="bnav-item is-active" data-tab="overview">
+        <span class="material-symbols-rounded">space_dashboard</span>
+        <span>概览</span>
+      </button>
+      <button type="button" class="bnav-item" data-tab="posts">
+        <span class="material-symbols-rounded">article</span>
+        <span>文章</span>
+      </button>
+      <button type="button" class="bnav-item" data-tab="settings">
+        <span class="material-symbols-rounded">tune</span>
+        <span>设置</span>
+      </button>
+      <button type="button" class="bnav-item" data-tab="friends">
+        <span class="material-symbols-rounded">group</span>
+        <span>友链</span>
+      </button>
+      <button type="button" class="bnav-item" data-tab="about">
+        <span class="material-symbols-rounded">person</span>
+        <span>关于</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Friend Modal Dialog -->
+  <div id="friend-modal" class="md-dialog-backdrop hidden">
+    <div class="md-dialog">
+      <h3 id="friend-modal-title">新增友链</h3>
+      <div class="form-grid" style="grid-template-columns: 1fr;">
+        <div class="md-field">
+          <label for="fr-name">名称 *</label>
+          <input id="fr-name" type="text" placeholder="例如：Motues" />
+        </div>
+        <div class="md-field">
+          <label for="fr-url">网址 *</label>
+          <input id="fr-url" type="url" placeholder="https://..." />
+        </div>
+        <div class="md-field">
+          <label for="fr-avatar">头像 URL</label>
+          <input id="fr-avatar" type="url" placeholder="https://..." />
+        </div>
+        <div class="md-field">
+          <label for="fr-desc">一句话简介</label>
+          <input id="fr-desc" type="text" placeholder="有趣的灵魂" />
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="fr-cancel" class="md-btn md-btn-text">取消</button>
+        <button type="button" id="fr-save" class="md-btn md-btn-filled">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Snackbar -->
+  <div id="snackbar" class="md-snackbar" role="status" aria-live="polite"></div>
+
+  <script src="/admin/app.js"></script>
+</body>
+</html>
